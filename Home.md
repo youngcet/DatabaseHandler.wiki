@@ -11,9 +11,20 @@ $this->dbname = "giftcards";		# database name
 ```
 
 ## Functions
+**loadQueries($queries)** - this function loads multiple sql statement. It takes a key value pair array for the queries, eg. 
+```
+[
+   'SELECT_ALL_USERS' => 'SELECT * FROM table', 
+   'SELECT_USER' => 'SELECT * FROM table WHERE id = ?',
+   'INSERT_USER' => 'INSERT INTO table (fname, lname, email) VALUES (?,?,?)'
+];
+```
+
 **prepareStatement('sql_query')** - this function prepares the sql query. It takes the query string as an argument and returns 1 or an App\Custom\Error.
 
 **executeStatement ($arrayofvalues, $bindingstring)** - this function executes the sql query and takes 2 arguments, 1st argument is an array of values, 2nd argument is the binding string of those values in the order they appear in 1st argument. It returns 1 or an App\Custom\Error.
+
+**executeLoadedQuery($key, $values, $bindingstring)** - this function prepares and executes a signle query that was passed to _loadQueries()_ function. **$key** = sql query key which is one of the keys in $queries, e.g. 'SELECT_ALL_USERS', **$values** = an array of values, **$bindingstring** = the binding string for the values in the order they appear. This function will return true or an App\Custom\Error.
 
 **fetchRow()** - this function returns an array for the query executed (for a select query). It takes no arguments.
 
@@ -27,7 +38,7 @@ $this->dbname = "giftcards";		# database name
 Below we are going to select rows where the column id is equal the given id.
 
 ```
-require ('MySQL/DatabaseHandler.php');
+require ('autoloader.php');
 
 $dbhandler = new DatabaseHandler();
 
@@ -70,7 +81,7 @@ $dbhandler->closeConnection();
 Below we're going to select all rows in a given table
 
 ```
-require ('MySQL/DatabaseHandler.php');
+require ('autoloader.php');
 
 $dbhandler = new DatabaseHandler();
 
@@ -110,7 +121,7 @@ $dbhandler->closeConnection();
 ### INSERTING ROWS
 
 ```
-require ('MySQL/DatabaseHandler.php');
+require ('autoloader.php');
 
 $dbhandler = new DatabaseHandler();
 
@@ -138,7 +149,7 @@ $dbhandler->closeConnection();
 ### UPDATING ROWS
 
 ```
-require ('MySQL/DatabaseHandler.php');
+require ('autoloader.php');
 
 $dbhandler = new DatabaseHandler();
 
@@ -166,7 +177,7 @@ $dbhandler->closeConnection();
 ### DELETING ROWS
 
 ```
-require ('MySQL/DatabaseHandler.php');
+require ('autoloader.php');
 
 $dbhandler = new DatabaseHandler();
 
@@ -188,5 +199,57 @@ if (App\Custom\Error::IsAnError ($sql))
    // $sql->GetErrorCode();
 }
 
+$dbhandler->closeConnection();
+```
+
+### LOADING MULTIPLE SQL STATEMENTS
+```
+// queries to load
+$queries = 
+    [
+        'SELECT_ALL_USERS' => 'SELECT * FROM table', 
+        'SELECT_USER' => 'SELECT * FROM table WHERE id = ?',
+        'INSERT_USER' => 'INSERT INTO table (fname, lname, email) VALUES (?,?,?)'
+    ];
+
+$sql = $dbhandler->loadQueries ($queries);
+if (App\Custom\Error::IsAnError ($sql))
+{
+    // handle error
+    // $sql->GetError() // get error message
+    // $sql->GetErrorCode() // get error code
+}
+
+$sql = $dbhandler->executeLoadedQuery ('SELECT_ALL_USERS', [], ''); // argument 2 & 3 are empty since this statement does not have a where clause
+if (App\Custom\Error::IsAnError ($sql))
+{
+    // handle error
+    // $sql->GetError() // get error message
+    // $sql->GetErrorCode() // get error code
+}
+
+// // fetch the results
+print_r($dbhandler->fetchAll());
+
+$sql = $dbhandler->executeLoadedQuery ('SELECT_USER', [6], 'i');
+if (App\Custom\Error::IsAnError ($sql))
+{
+    // handle error
+    // $sql->GetError() // get error message
+    // $sql->GetErrorCode() // get error code
+}
+
+// fetch the results
+print_r($dbhandler->fetchRow());
+
+$sql = $dbhandler->executeLoadedQuery ('INSERT_USER', ['yung', 'cet', 'young.cet@gmail.com'], 'sss');
+if (App\Custom\Error::IsAnError ($sql))
+{
+    // handle error
+    // $sql->GetError() // get error message
+    // $sql->GetErrorCode() // get error code
+}
+
+// close the connection
 $dbhandler->closeConnection();
 ```
